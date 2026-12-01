@@ -44,6 +44,9 @@ for _fmt, _exts in (("png", ("png",)), ("jpg", ("jpg", "jpeg"))):
         MODES[f"{_fmt}{_tic}"] = Mode(f"{_fmt}{_tic}", f"{_fmt.upper()} to CMYK · TIC {_tic}", "WAN-IFRA newsprint",
                                       _fmt.upper(), _exts, ".tif", "CMYK TIFF", "image/tiff", "_CMYK",
                                       f"WANIFRA_NP26_TIC{_tic}.icc")
+# JPG a "full negro": TIFF CMYK con solo tinta K (C=M=Y=0), para avisos / fotos en blanco y negro
+MODES["jpgk"] = Mode("jpgk", "JPG to full black CMYK", "K-only CMYK TIFF", "JPG", ("jpg", "jpeg"), ".tif",
+                     "CMYK TIFF (K only)", "image/tiff", "_K")
 MODES["wm"] = Mode("wm", "Watermark", "Add your watermark", "image", ("png", "jpg", "jpeg", "heic", "heif"),
                    ".jpg", "JPG / PNG", "image/jpeg", "_WM")
 
@@ -142,6 +145,36 @@ def png_to_cmyk_tiff(data: bytes, chunk_rows: int = 512, black_pct: float = 0, p
     return buf.getvalue()
 
 
+# ---------------------------------------------------------------- JPG -> CMYK solo K
+K_PROFILE = "WANIFRA_NP26_TIC220.icc"    # solo se incrusta: con tinta K sola el TIC (suma de tintas) no cambia nada
+
+
+def jpg_to_black_tiff(data: bytes, chunk_rows: int = 512, black_pct: float = 0) -> bytes:
+    """JPG -> TIFF CMYK 'full negro': todo el tono va al canal K (C=M=Y=0 en todos los píxeles).
+       K = 255 - luminancia (Rec.601); las transparencias se aplanan sobre blanco. Los píxeles con luminancia
+       <= black_pct % de 255 (y el negro exacto) quedan en K=100%. Conserva los DPI (300 si no trae)."""
+    black_max = round(max(0.0, black_pct) / 100 * 255)
+    src = Image.open(io.BytesIO(data))
+    dpi = src.info.get("dpi") or (300, 300)
+    dpi = (round(float(dpi[0])), round(float(dpi[1])))
+    src = ImageOps.exif_transpose(src)
+    arr = np.asarray(_to_8bit_rgba(src))
+    h, w = arr.shape[:2]
+    out = np.zeros((h, w, 4), dtype=np.uint8)
+    for y0 in range(0, h, chunk_rows):
+        blk = arr[y0:y0 + chunk_rows].astype(np.float32)
+        a = blk[..., 3] / 255.0
+        lum = (0.299 * blk[..., 0] + 0.587 * blk[..., 1] + 0.114 * blk[..., 2]) * a + 255.0 * (1.0 - a)
+        lum = np.rint(lum).astype(np.uint8)
+        k = 255 - lum
+        k[lum <= black_max] = 255
+        out[y0:y0 + chunk_rows, :, 3] = k
+    buf = io.BytesIO()
+    Image.fromarray(out, "CMYK").save(buf, format="TIFF", compression="tiff_adobe_deflate", dpi=dpi,
+                                      icc_profile=_profile_bytes(K_PROFILE))
+    return buf.getvalue()
+
+
 # ---------------------------------------------------------------- Marca de agua
 def _ascii(text: str) -> str:
     """El EXIF guarda texto ASCII: © -> (c) y se quitan los acentos (José -> Jose) para que ningún lector lo vea roto."""
@@ -202,6 +235,8 @@ def convert(mode: str, data: bytes, quality: int = 92, black_pct: float = 0, **w
         return add_watermark(data, quality=quality, **wm_opts)
     if mode == "heic":
         return heic_to_jpg(data, quality)
+    if mode == "jpgk":
+        return jpg_to_black_tiff(data, black_pct=black_pct)
     if mode in MODES and MODES[mode].profile:
         return png_to_cmyk_tiff(data, black_pct=black_pct, profile=MODES[mode].profile)
     raise ValueError(f"Unknown mode: {mode}")

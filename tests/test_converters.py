@@ -130,6 +130,29 @@ def test_jpg_exif_orientation_is_applied():
     assert c.shape[:2] == (20, 10)
 
 
+def test_jpg_full_black_only_k_channel():
+    px = np.zeros((16, 16, 3), dtype=np.uint8)
+    px[:, 8:] = (255, 255, 255)
+    px[:4, 8:12] = (200, 30, 30)                              # color: pasa a gris, solo K
+    im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px), black_pct=5))
+    assert cv.accepted_types("jpgk") == ["jpg", "jpeg"]
+    assert (c[..., :3] == 0).all()                            # C=M=Y=0 en toda la imagen
+    assert c[10, 2, 3] == 255 and c[10, 12, 3] <= 2           # negro -> K100, blanco -> K0
+    assert 0 < c[1, 9, 3] < 255
+    assert im.info.get("icc_profile")
+    assert cv.output_name("foto.JPG", "jpgk") == "foto_K.tif"
+
+
+def test_jpg_full_black_exif_orientation_and_chunks():
+    rng = np.random.default_rng(7)
+    px = rng.integers(0, 256, (10, 20, 3), dtype=np.uint8)
+    exif = Image.Exif(); exif[0x0112] = 6
+    data = jpg_bytes(px, exif=exif.tobytes())
+    a = tiff_cmyk(cv.jpg_to_black_tiff(data, chunk_rows=512))[1]
+    b = tiff_cmyk(cv.jpg_to_black_tiff(data, chunk_rows=3))[1]
+    assert a.shape[:2] == (20, 10) and np.array_equal(a, b)
+
+
 # ------------------------------------------------------------- HEIC -> JPG
 def make_heic(size=(64, 48), exif_orientation=None):
     im = Image.fromarray(np.random.default_rng(4).integers(0, 256, (size[1], size[0], 3), dtype=np.uint8))

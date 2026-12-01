@@ -19,7 +19,7 @@ import licensing as lic
 ROOT = Path(__file__).parent
 FAVICON = ROOT / "assets" / "favicon.png"
 LOGO = ROOT / "assets" / "logo.png"
-ICONS = {"heic": ":material/image:", "png": ":material/palette:", "jpg": ":material/photo_camera:",
+ICONS = {"heic": ":material/image:", "png": ":material/palette:", "jpg": ":material/photo_camera:", "jpgk": ":material/contrast:",
          "wm": ":material/branding_watermark:"}
 TICS = ("220", "200", "180")        # perfiles WAN-IFRA; el primero (220) es el recomendado
 # Tope de MB por lote según el modo (pensado para ~16 GB de RAM), al 80% de lo calculado:
@@ -105,6 +105,7 @@ TEXTS = {
         "heic_label": "HEIC a JPG", "heic_sub": "Fotos de iPhone a JPEG estándar",
         "png_label": "PNG a CMYK", "png_sub": "TIFF CMYK para papel de diario",
         "jpg_label": "JPG a CMYK", "jpg_sub": "TIFF CMYK para papel de diario",
+        "jpgk_label": "JPG a full negro CMYK", "jpgk_sub": "TIFF solo tinta K (blanco y negro)",
         "wm_label": "Marca de agua", "wm_sub": "Agrega tu logo a las fotos",
         "wm_title": "<span>Marca de agua</span> en tus fotos",
         "wm_lead": "Sube tus fotos (JPG, PNG o HEIC), pulsa <b>Convertir</b> y descarga cada una con la marca de agua aplicada.",
@@ -119,6 +120,11 @@ TEXTS = {
         "tic180": "WAN-IFRA TIC 180",
         "heic_title": "<span>HEIC a JPG</span> Convertidor", "png_title": "<span>PNG a CMYK</span> Convertidor",
         "jpg_title": "<span>JPG a CMYK</span> Convertidor",
+        "jpgk_title": "<span>JPG a full negro CMYK</span> Convertidor",
+        "jpgk_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK que usan solo tinta negra (K). Todo se ejecuta en esta sesión de la app.",
+        "jpgk_note": "La salida es un <b>TIFF CMYK</b> sin pérdida (8 bits por canal, compresión Deflate) en el que <b>C, M e Y valen 0</b> en todos los píxeles: "
+                     "la imagen pasa a escala de grises y todo el tono va al canal K. Ideal para avisos de texto y fotos en blanco y negro: sin desregistro de planchas. "
+                     "No hace falta elegir tipo de papel (con solo tinta K el TIC no influye). Se conservan los DPI (300 si no trae).",
         "heic_lead": "Sube tus fotos HEIC, pulsa <b>Convertir</b> y descarga los JPG terminados. Todo se ejecuta en esta sesión de la app.",
         "png_lead": "Sube tus imágenes PNG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK listos para imprimir. Todo se ejecuta en esta sesión de la app.",
         "jpg_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK listos para imprimir. Todo se ejecuta en esta sesión de la app.",
@@ -156,6 +162,7 @@ TEXTS = {
         "heic_label": "HEIC to JPG", "heic_sub": "iPhone photos to standard JPEG",
         "png_label": "PNG to CMYK", "png_sub": "CMYK TIFF for newsprint",
         "jpg_label": "JPG to CMYK", "jpg_sub": "CMYK TIFF for newsprint",
+        "jpgk_label": "JPG to full black CMYK", "jpgk_sub": "K-only TIFF (black & white)",
         "wm_label": "Watermark", "wm_sub": "Add your logo to photos",
         "wm_title": "<span>Watermark</span> your photos",
         "wm_lead": "Upload your photos (JPG, PNG or HEIC), press <b>Convert</b> and download each one with the watermark applied.",
@@ -170,6 +177,11 @@ TEXTS = {
         "tic180": "WAN-IFRA TIC 180",
         "heic_title": "<span>HEIC to JPG</span> Converter", "png_title": "<span>PNG to CMYK</span> Converter",
         "jpg_title": "<span>JPG to CMYK</span> Converter",
+        "jpgk_title": "<span>JPG to full black CMYK</span> Converter",
+        "jpgk_lead": "Upload your JPG images, press <b>Convert</b> and download CMYK TIFF files that use black ink (K) only. Everything runs in this app session.",
+        "jpgk_note": "Output is a lossless <b>CMYK TIFF</b> (8 bits per channel, Deflate compression) where <b>C, M and Y are 0</b> in every pixel: "
+                     "the image becomes grayscale and all the tone goes to the K channel. Ideal for text ads and black & white photos: no plate misregistration. "
+                     "No paper type needs to be chosen (with K ink alone the TIC makes no difference). DPI is kept (300 if missing).",
         "heic_lead": "Upload your HEIC photos, press <b>Convert</b> and download the finished JPGs. Everything runs in this app session.",
         "png_lead": "Upload your PNG images, press <b>Convert</b> and download print-ready CMYK TIFF files. Everything runs in this app session.",
         "jpg_lead": "Upload your JPG images, press <b>Convert</b> and download print-ready CMYK TIFF files. Everything runs in this app session.",
@@ -296,13 +308,13 @@ with c3:
     if pick and pick != ss.lang:        # al des-seleccionar se mantiene el idioma actual
         ss.lang = pick
         st.rerun()
-cmode = ss.mode if ss.mode in ("heic", "wm") else f"{ss.mode}{ss.tic}"   # modo real: PNG/JPG dependen del perfil
+cmode = ss.mode if ss.mode in ("heic", "wm", "jpgk") else f"{ss.mode}{ss.tic}"   # modo real: PNG/JPG dependen del perfil
 mode = cv.MODES[cmode]
 c2.markdown(f'<div class="hero"><h1>{t(ss.mode + "_title")}</h1><p>{t(ss.mode + "_lead")}</p></div>',
             unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ selector de conversión
-for col, key in zip(st.columns(4), ("heic", "png", "jpg", "wm")):
+for col, key in zip(st.columns(5), ("heic", "png", "jpg", "jpgk", "wm")):
     with col:
         st.button(f"**{t(key + '_label')}**  \n{t(key + '_sub')}", key=f"mode_{key}", icon=ICONS[key], use_container_width=True,
                   type="primary" if ss.mode == key else "secondary", on_click=set_mode, args=(key,),
@@ -316,8 +328,8 @@ with st.container(border=True):
         type=cv.accepted_types(cmode), accept_multiple_files=True,
         key=f"up_{ss.mode}_{ss.uploader_n}", label_visibility="collapsed",
     )
-    MAX_BATCH_MB = MAX_MB_CMYK if ss.mode in ("png", "jpg") else MAX_MB_DEFAULT
-    st.info(t("batch_max" + ("_cmyk" if ss.mode in ("png", "jpg") else ""), max=MAX_BATCH_MB), icon=":material/scale:")
+    MAX_BATCH_MB = MAX_MB_CMYK if ss.mode in ("png", "jpg", "jpgk") else MAX_MB_DEFAULT
+    st.info(t("batch_max" + ("_cmyk" if ss.mode in ("png", "jpg", "jpgk") else ""), max=MAX_BATCH_MB), icon=":material/scale:")
     batch_mb = sum(f.size for f in files) / 1048576
     over = batch_mb > MAX_BATCH_MB
     if files:
@@ -352,6 +364,9 @@ with st.container(border=True):
                    "author": author, "copyright": copy}
     elif ss.mode == "heic":
         quality = st.slider(t("quality"), 50, 100, 92, format="%d%%")
+    elif ss.mode == "jpgk":
+        st.markdown(f'<div class="note">{t("jpgk_note")}</div>', unsafe_allow_html=True)
+        black_pct = st.slider(t("black"), 0, 15, 5, format="%d%%", help=t("black_help"))
     else:
         st.radio(t("profile"), TICS, key="tic", horizontal=True, format_func=lambda v: t("tic" + v))
         st.markdown(f'<div class="note">{t("png_note", tic=ss.tic)}</div>', unsafe_allow_html=True)
