@@ -148,7 +148,7 @@ TEXTS = {
         "jpgk_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK que usan solo tinta negra (K). Todo se ejecuta en esta sesión de la app.",
         "jpgk_note": "La salida es un <b>JPG CMYK</b> en el que <b>C, M e Y valen 0</b> en todos los píxeles: la imagen pasa a escala de grises y todo el tono va al canal K, sin desregistro de planchas. "
                      "Elige <b>con grises</b> (conserva los tonos intermedios) o <b>blanco o negro estricto</b> (cada píxel es papel o K 100%). "
-                     "No hace falta elegir tipo de papel (con solo tinta K el TIC no influye). Si el JPG trae DPI, se reescala para conservar el tamaño físico.",
+                     "No hace falta elegir tipo de papel (con solo tinta K el TIC no influye). El DPI solo se marca en el archivo: el tamaño en píxeles y la proporción de la foto no cambian.",
         "heic_lead": "Sube tus fotos HEIC, pulsa <b>Convertir</b> y descarga los JPG terminados. Todo se ejecuta en esta sesión de la app.",
         "png_lead": "Sube tus imágenes PNG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK listos para imprimir. Todo se ejecuta en esta sesión de la app.",
         "jpg_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK listos para imprimir. Todo se ejecuta en esta sesión de la app.",
@@ -217,7 +217,7 @@ TEXTS = {
         "jpgk_lead": "Upload your JPG images, press <b>Convert</b> and download CMYK TIFF files that use black ink (K) only. Everything runs in this app session.",
         "jpgk_note": "Output is a <b>CMYK JPG</b> where <b>C, M and Y are 0</b> in every pixel: the image becomes grayscale and all the tone goes to the K channel, with no plate misregistration. "
                      "Choose <b>with grays</b> (keeps midtones) or <b>strict black or white</b> (each pixel is paper or K 100%). "
-                     "No paper type needs to be chosen (with K ink alone the TIC makes no difference). If the JPG carries DPI it is rescaled to keep its physical size.",
+                     "No paper type needs to be chosen (with K ink alone the TIC makes no difference). DPI is only tagged in the file: the pixel size and proportions of the photo never change.",
         "heic_lead": "Upload your HEIC photos, press <b>Convert</b> and download the finished JPGs. Everything runs in this app session.",
         "png_lead": "Upload your PNG images, press <b>Convert</b> and download print-ready CMYK TIFF files. Everything runs in this app session.",
         "jpg_lead": "Upload your JPG images, press <b>Convert</b> and download print-ready CMYK TIFF files. Everything runs in this app session.",

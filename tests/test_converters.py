@@ -158,15 +158,15 @@ def test_jpg_full_black_strict_and_dpi():
     assert round(im.info["dpi"][0]) == 150
 
 
-def test_jpg_full_black_rescales_to_target_dpi_and_keeps_orientation():
+def test_jpg_full_black_dpi_never_changes_pixels_and_keeps_orientation():
     px = np.zeros((30, 60, 3), dtype=np.uint8)
-    im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, dpi=(300, 300)), dpi=150))
-    assert c.shape[:2] == (15, 30)                            # 300 -> 150 dpi: mitad de píxeles, mismo tamaño físico
-    im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, dpi=(300, 300)), dpi=300))
-    assert c.shape[:2] == (30, 60) and round(im.info["dpi"][0]) == 300
+    for src_dpi in (72, 150, 300):
+        for dpi in cv.K_DPIS:
+            im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, dpi=(src_dpi, src_dpi)), dpi=dpi))
+            assert c.shape[:2] == (30, 60) and round(im.info["dpi"][0]) == dpi    # mismos píxeles, solo cambia la marca
     exif = Image.Exif(); exif[0x0112] = 6
     _, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, exif=exif.tobytes())))
-    assert c.shape[:2] == (60, 30)                            # sin DPI de origen: no se reescala, solo se gira
+    assert c.shape[:2] == (60, 30)
 
 
 def test_verify_full_black():

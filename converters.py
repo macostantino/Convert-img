@@ -157,18 +157,14 @@ def jpg_to_black(data: bytes, black_pct: float = 5, strict: bool = False, dpi: i
     """JPG -> JPG CMYK 'full negro': todo el tono va al canal K (C=M=Y=0 en todos los píxeles).
        - strict=False (con grises): K = 255 - luminancia (Rec.601); lo que sea <= black_pct % de 255 queda en K=100%.
        - strict=True (blanco o negro estricto): cada píxel es K=0% (papel) o K=100%, corte en 50% de luminancia.
-       Las transparencias se aplanan sobre blanco. Salida a `dpi` (200 / 150 / 300): si el JPG de origen trae DPI >= 100 se
-       reescala para conservar el tamaño físico; si no trae, solo se marca el DPI. JPEG CMYK estilo Adobe (invertido)."""
+       Las transparencias se aplanan sobre blanco. Salida a `dpi` (200 / 150 / 300): solo se marca el DPI en el archivo; los píxeles
+       (tamaño y proporción de la foto) no cambian nunca. JPEG CMYK estilo Adobe (invertido)."""
     black_max = round(max(0.0, black_pct) / 100 * 255)
     src = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
-    src_dpi = Image.open(io.BytesIO(data)).info.get("dpi")
     rgba = _to_8bit_rgba(src)
     flat = Image.new("RGB", rgba.size, (255, 255, 255))
     flat.paste(rgba, mask=rgba.getchannel("A"))
     gray = flat.convert("L")
-    if src_dpi and min(src_dpi) >= 100 and abs(src_dpi[0] - dpi) > 1:
-        f = dpi / float(src_dpi[0])
-        gray = gray.resize((max(1, round(gray.width * f)), max(1, round(gray.height * f))), Image.LANCZOS)
     lum = np.asarray(gray)
     if strict:
         k = np.where(lum < 128, 255, 0).astype(np.uint8)
