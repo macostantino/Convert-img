@@ -45,8 +45,8 @@ for _fmt, _exts in (("png", ("png",)), ("jpg", ("jpg", "jpeg"))):
                                       _fmt.upper(), _exts, ".tif", "CMYK TIFF", "image/tiff", "_CMYK",
                                       f"WANIFRA_NP26_TIC{_tic}.icc")
 # JPG a "full negro": TIFF CMYK con solo tinta K (C=M=Y=0), para avisos / fotos en blanco y negro
-MODES["jpgk"] = Mode("jpgk", "JPG to full black CMYK", "K-only CMYK TIFF", "JPG", ("jpg", "jpeg"), ".tif",
-                     "CMYK TIFF (K only)", "image/tiff", "_K")
+MODES["jpgk"] = Mode("jpgk", "JPG to full black CMYK", "K-only CMYK JPG", "JPG", ("jpg", "jpeg"), ".jpg",
+                     "CMYK JPG (K only)", "image/jpeg", "_K")
 # Verificar full negro: no convierte, analiza el archivo y informa si solo tiene tinta K
 MODES["verify"] = Mode("verify", "Verify full black CMYK", "Check that only K ink is used", "CMYK",
                        ("tif", "tiff", "jpg", "jpeg", "png"), "", "Report", "text/plain")
@@ -150,31 +150,36 @@ def png_to_cmyk_tiff(data: bytes, chunk_rows: int = 512, black_pct: float = 0, p
 
 # ---------------------------------------------------------------- JPG -> CMYK solo K
 K_PROFILE = "WANIFRA_NP26_TIC220.icc"    # solo se incrusta: con tinta K sola el TIC (suma de tintas) no cambia nada
+K_DPIS = (200, 150, 300)                     # resoluciones de salida; la primera es la de por defecto
 
 
-def jpg_to_black_tiff(data: bytes, chunk_rows: int = 512, black_pct: float = 0) -> bytes:
-    """JPG -> TIFF CMYK 'full negro': todo el tono va al canal K (C=M=Y=0 en todos los píxeles).
-       K = 255 - luminancia (Rec.601); las transparencias se aplanan sobre blanco. Los píxeles con luminancia
-       <= black_pct % de 255 (y el negro exacto) quedan en K=100%. Conserva los DPI (300 si no trae)."""
+def jpg_to_black(data: bytes, black_pct: float = 5, strict: bool = False, dpi: int = 200, quality: int = 95) -> bytes:
+    """JPG -> JPG CMYK 'full negro': todo el tono va al canal K (C=M=Y=0 en todos los píxeles).
+       - strict=False (con grises): K = 255 - luminancia (Rec.601); lo que sea <= black_pct % de 255 queda en K=100%.
+       - strict=True (blanco o negro estricto): cada píxel es K=0% (papel) o K=100%, corte en 50% de luminancia.
+       Las transparencias se aplanan sobre blanco. Salida a `dpi` (200 / 150 / 300): si el JPG de origen trae DPI >= 100 se
+       reescala para conservar el tamaño físico; si no trae, solo se marca el DPI. JPEG CMYK estilo Adobe (invertido)."""
     black_max = round(max(0.0, black_pct) / 100 * 255)
-    src = Image.open(io.BytesIO(data))
-    dpi = src.info.get("dpi") or (300, 300)
-    dpi = (round(float(dpi[0])), round(float(dpi[1])))
-    src = ImageOps.exif_transpose(src)
-    arr = np.asarray(_to_8bit_rgba(src))
-    h, w = arr.shape[:2]
-    out = np.zeros((h, w, 4), dtype=np.uint8)
-    for y0 in range(0, h, chunk_rows):
-        blk = arr[y0:y0 + chunk_rows].astype(np.float32)
-        a = blk[..., 3] / 255.0
-        lum = (0.299 * blk[..., 0] + 0.587 * blk[..., 1] + 0.114 * blk[..., 2]) * a + 255.0 * (1.0 - a)
-        lum = np.rint(lum).astype(np.uint8)
+    src = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+    src_dpi = Image.open(io.BytesIO(data)).info.get("dpi")
+    rgba = _to_8bit_rgba(src)
+    flat = Image.new("RGB", rgba.size, (255, 255, 255))
+    flat.paste(rgba, mask=rgba.getchannel("A"))
+    gray = flat.convert("L")
+    if src_dpi and min(src_dpi) >= 100 and abs(src_dpi[0] - dpi) > 1:
+        f = dpi / float(src_dpi[0])
+        gray = gray.resize((max(1, round(gray.width * f)), max(1, round(gray.height * f))), Image.LANCZOS)
+    lum = np.asarray(gray)
+    if strict:
+        k = np.where(lum < 128, 255, 0).astype(np.uint8)
+    else:
         k = 255 - lum
         k[lum <= black_max] = 255
-        out[y0:y0 + chunk_rows, :, 3] = k
+    zero = Image.new("L", gray.size, 0)
+    out = Image.merge("CMYK", (zero, zero, zero, Image.fromarray(k, "L")))
     buf = io.BytesIO()
-    Image.fromarray(out, "CMYK").save(buf, format="TIFF", compression="tiff_adobe_deflate", dpi=dpi,
-                                      icc_profile=_profile_bytes(K_PROFILE))
+    out.save(buf, format="JPEG", quality=max(30, min(100, int(quality))), subsampling=0, dpi=(dpi, dpi),
+             icc_profile=_profile_bytes(K_PROFILE))
     return buf.getvalue()
 
 
@@ -261,13 +266,13 @@ def add_watermark(data: bytes, wm: bytes, position: str = "br", scale_pct: float
 
 
 # ---------------------------------------------------------------- API común
-def convert(mode: str, data: bytes, quality: int = 92, black_pct: float = 0, **wm_opts) -> bytes:
+def convert(mode: str, data: bytes, quality: int = 92, black_pct: float = 0, **opts) -> bytes:
     if mode == "wm":
-        return add_watermark(data, quality=quality, **wm_opts)
+        return add_watermark(data, quality=quality, **opts)
     if mode == "heic":
         return heic_to_jpg(data, quality)
     if mode == "jpgk":
-        return jpg_to_black_tiff(data, black_pct=black_pct)
+        return jpg_to_black(data, black_pct=black_pct, **opts)
     if mode in MODES and MODES[mode].profile:
         return png_to_cmyk_tiff(data, black_pct=black_pct, profile=MODES[mode].profile)
     raise ValueError(f"Unknown mode: {mode}")

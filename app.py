@@ -117,7 +117,9 @@ TEXTS = {
         "heic_label": "HEIC a JPG", "heic_sub": "Fotos de iPhone a JPEG estándar",
         "png_label": "PNG a CMYK", "png_sub": "TIFF CMYK para papel de diario",
         "jpg_label": "JPG a CMYK", "jpg_sub": "TIFF CMYK para papel de diario",
-        "jpgk_label": "JPG a full negro CMYK", "jpgk_sub": "TIFF solo tinta K (blanco y negro)",
+        "jpgk_label": "JPG a full negro CMYK", "jpgk_sub": "JPG CMYK solo tinta K",
+        "k_tone": "Tonos", "k_gray": "Con grises", "k_bw": "Blanco o negro estricto",
+        "k_dpi": "Resolución", "k_dpi200": "200 dpi (por defecto)", "k_dpi150": "150 dpi", "k_dpi300": "300 dpi",
         "verify_label": "Verificar full negro CMYK", "verify_sub": "Revisa que solo haya tinta K",
         "wm_label": "Marca de agua", "wm_sub": "Agrega tu logo a las fotos",
         "wm_title": "<span>Marca de agua</span> en tus fotos",
@@ -144,9 +146,9 @@ TEXTS = {
         "v_ch": "Canal", "v_min": "Mín", "v_max": "Máx", "v_mean": "Promedio", "v_ink": "Píxeles con tinta",
         "v_names": {"C": "C · Cian", "M": "M · Magenta", "Y": "Y · Amarillo", "K": "K · Negro"},
         "jpgk_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK que usan solo tinta negra (K). Todo se ejecuta en esta sesión de la app.",
-        "jpgk_note": "La salida es un <b>TIFF CMYK</b> sin pérdida (8 bits por canal, compresión Deflate) en el que <b>C, M e Y valen 0</b> en todos los píxeles: "
-                     "la imagen pasa a escala de grises y todo el tono va al canal K. Ideal para avisos de texto y fotos en blanco y negro: sin desregistro de planchas. "
-                     "No hace falta elegir tipo de papel (con solo tinta K el TIC no influye). Se conservan los DPI (300 si no trae).",
+        "jpgk_note": "La salida es un <b>JPG CMYK</b> en el que <b>C, M e Y valen 0</b> en todos los píxeles: la imagen pasa a escala de grises y todo el tono va al canal K, sin desregistro de planchas. "
+                     "Elige <b>con grises</b> (conserva los tonos intermedios) o <b>blanco o negro estricto</b> (cada píxel es papel o K 100%). "
+                     "No hace falta elegir tipo de papel (con solo tinta K el TIC no influye). Si el JPG trae DPI, se reescala para conservar el tamaño físico.",
         "heic_lead": "Sube tus fotos HEIC, pulsa <b>Convertir</b> y descarga los JPG terminados. Todo se ejecuta en esta sesión de la app.",
         "png_lead": "Sube tus imágenes PNG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK listos para imprimir. Todo se ejecuta en esta sesión de la app.",
         "jpg_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK listos para imprimir. Todo se ejecuta en esta sesión de la app.",
@@ -184,7 +186,9 @@ TEXTS = {
         "heic_label": "HEIC to JPG", "heic_sub": "iPhone photos to standard JPEG",
         "png_label": "PNG to CMYK", "png_sub": "CMYK TIFF for newsprint",
         "jpg_label": "JPG to CMYK", "jpg_sub": "CMYK TIFF for newsprint",
-        "jpgk_label": "JPG to full black CMYK", "jpgk_sub": "K-only TIFF (black & white)",
+        "jpgk_label": "JPG to full black CMYK", "jpgk_sub": "K-only CMYK JPG",
+        "k_tone": "Tones", "k_gray": "With grays", "k_bw": "Strict black or white",
+        "k_dpi": "Resolution", "k_dpi200": "200 dpi (default)", "k_dpi150": "150 dpi", "k_dpi300": "300 dpi",
         "verify_label": "Verify full black CMYK", "verify_sub": "Check that only K ink is used",
         "wm_label": "Watermark", "wm_sub": "Add your logo to photos",
         "wm_title": "<span>Watermark</span> your photos",
@@ -211,9 +215,9 @@ TEXTS = {
         "v_ch": "Channel", "v_min": "Min", "v_max": "Max", "v_mean": "Mean", "v_ink": "Inked pixels",
         "v_names": {"C": "C · Cyan", "M": "M · Magenta", "Y": "Y · Yellow", "K": "K · Black"},
         "jpgk_lead": "Upload your JPG images, press <b>Convert</b> and download CMYK TIFF files that use black ink (K) only. Everything runs in this app session.",
-        "jpgk_note": "Output is a lossless <b>CMYK TIFF</b> (8 bits per channel, Deflate compression) where <b>C, M and Y are 0</b> in every pixel: "
-                     "the image becomes grayscale and all the tone goes to the K channel. Ideal for text ads and black & white photos: no plate misregistration. "
-                     "No paper type needs to be chosen (with K ink alone the TIC makes no difference). DPI is kept (300 if missing).",
+        "jpgk_note": "Output is a <b>CMYK JPG</b> where <b>C, M and Y are 0</b> in every pixel: the image becomes grayscale and all the tone goes to the K channel, with no plate misregistration. "
+                     "Choose <b>with grays</b> (keeps midtones) or <b>strict black or white</b> (each pixel is paper or K 100%). "
+                     "No paper type needs to be chosen (with K ink alone the TIC makes no difference). If the JPG carries DPI it is rescaled to keep its physical size.",
         "heic_lead": "Upload your HEIC photos, press <b>Convert</b> and download the finished JPGs. Everything runs in this app session.",
         "png_lead": "Upload your PNG images, press <b>Convert</b> and download print-ready CMYK TIFF files. Everything runs in this app session.",
         "jpg_lead": "Upload your JPG images, press <b>Convert</b> and download print-ready CMYK TIFF files. Everything runs in this app session.",
@@ -405,7 +409,11 @@ with st.container(border=True):
         st.markdown(f'<div class="note">{t("verify_note")}</div>', unsafe_allow_html=True)
     elif ss.mode == "jpgk":
         st.markdown(f'<div class="note">{t("jpgk_note")}</div>', unsafe_allow_html=True)
-        black_pct = 5       # fijo: lo casi negro (ruido del JPG) pasa a K 100%; sin slider
+        o1, o2 = st.columns(2)
+        tone = o1.radio(t("k_tone"), ("gray", "bw"), horizontal=True, key="k_tone", format_func=lambda v: t("k_" + v))
+        kdpi = o2.radio(t("k_dpi"), cv.K_DPIS, horizontal=True, key="k_dpi", format_func=lambda v: t(f"k_dpi{v}"))
+        black_pct = 5       # fijo: lo casi negro (ruido del JPG) pasa a K 100%
+        wm_opts = {"strict": tone == "bw", "dpi": kdpi}
     else:
         st.radio(t("profile"), TICS, key="tic", horizontal=True, format_func=lambda v: t("tic" + v))
         st.markdown(f'<div class="note">{t("png_note", tic=ss.tic)}</div>', unsafe_allow_html=True)

@@ -134,29 +134,45 @@ def test_jpg_full_black_only_k_channel():
     px = np.zeros((16, 16, 3), dtype=np.uint8)
     px[:, 8:] = (255, 255, 255)
     px[:4, 8:12] = (200, 30, 30)                              # color: pasa a gris, solo K
-    im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px), black_pct=5))
+    data = cv.convert("jpgk", jpg_bytes(px), black_pct=5)
+    im, c = tiff_cmyk(data)
+    assert im.format == "JPEG" and b"Adobe" in data[:64]
     assert cv.accepted_types("jpgk") == ["jpg", "jpeg"]
-    assert (c[..., :3] == 0).all()                            # C=M=Y=0 en toda la imagen
-    assert c[10, 2, 3] == 255 and c[10, 12, 3] <= 2           # negro -> K100, blanco -> K0
-    assert 0 < c[1, 9, 3] < 255
-    assert im.info.get("icc_profile")
-    assert cv.output_name("foto.JPG", "jpgk") == "foto_K.tif"
+    assert (c[..., :3] == 0).all()                            # C=M=Y=0 en toda la imagen (también tras JPEG)
+    assert c[10, 2, 3] >= 250 and c[10, 12, 3] <= 5           # negro -> K~100, blanco -> K~0
+    assert im.info.get("icc_profile") and round(im.info["dpi"][0]) == 200
+    assert cv.output_name("foto.JPG", "jpgk") == "foto_K.jpg"
 
 
-def test_jpg_full_black_exif_orientation_and_chunks():
-    rng = np.random.default_rng(7)
-    px = rng.integers(0, 256, (10, 20, 3), dtype=np.uint8)
+def test_jpg_full_black_strict_and_dpi():
+    px = np.zeros((20, 20, 3), dtype=np.uint8)
+    px[:, :10] = 120                                          # gris medio-oscuro -> negro estricto
+    px[:, 10:] = 200                                          # gris claro -> blanco estricto
+    for strict in (False, True):
+        _, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px), strict=strict, dpi=150))
+        assert (c[..., :3] == 0).all()
+    _, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px), strict=True))
+    assert set(np.unique(c[..., 3])) <= set(range(0, 8)) | set(range(248, 256))     # solo ~0 o ~255
+    assert c[10, 3, 3] >= 248 and c[10, 17, 3] <= 7
+    im, _ = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px), dpi=150))
+    assert round(im.info["dpi"][0]) == 150
+
+
+def test_jpg_full_black_rescales_to_target_dpi_and_keeps_orientation():
+    px = np.zeros((30, 60, 3), dtype=np.uint8)
+    im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, dpi=(300, 300)), dpi=150))
+    assert c.shape[:2] == (15, 30)                            # 300 -> 150 dpi: mitad de píxeles, mismo tamaño físico
+    im, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, dpi=(300, 300)), dpi=300))
+    assert c.shape[:2] == (30, 60) and round(im.info["dpi"][0]) == 300
     exif = Image.Exif(); exif[0x0112] = 6
-    data = jpg_bytes(px, exif=exif.tobytes())
-    a = tiff_cmyk(cv.jpg_to_black_tiff(data, chunk_rows=512))[1]
-    b = tiff_cmyk(cv.jpg_to_black_tiff(data, chunk_rows=3))[1]
-    assert a.shape[:2] == (20, 10) and np.array_equal(a, b)
+    _, c = tiff_cmyk(cv.convert("jpgk", jpg_bytes(px, exif=exif.tobytes())))
+    assert c.shape[:2] == (60, 30)                            # sin DPI de origen: no se reescala, solo se gira
 
 
 def test_verify_full_black():
     px = np.zeros((16, 16, 3), dtype=np.uint8)
     px[:, 8:] = (255, 255, 255)
-    ok = cv.verify_full_black(cv.convert("jpgk", jpg_bytes(px), black_pct=5))
+    ok = cv.verify_full_black(cv.convert("jpgk", jpg_bytes(px)))
     assert ok["is_cmyk"] and ok["verified"]
     assert ok["channels"]["K"]["max"] == 100.0 and ok["channels"]["C"]["max"] == 0
     rich = cv.verify_full_black(cv.convert("jpg220", jpg_bytes(px), black_pct=0))   # perfil ICC: sin umbral, no es solo K
