@@ -46,6 +46,9 @@ header[data-testid="stHeader"]{background:transparent}
 h1,h2,h3{color:var(--navy);letter-spacing:-.02em}
 .hero h1{font-size:2.2rem;line-height:1.15;margin:.2rem 0 .3rem;padding:0}
 .hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .ver{font-size:.72rem;color:var(--mu);margin:-.15rem 0 .5rem;letter-spacing:.04em}
+.hero h2{font-size:1.35rem;margin:.1rem 0 .25rem;padding:0}
+.hero h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:var(--mu);margin:0 0 1.1rem;max-width:660px}
 /* tarjetas */
 div[data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border-radius:16px;border-color:var(--bd);
@@ -128,9 +131,9 @@ TEXTS = {
         "wm_note": "Las fotos PNG salen en PNG y las JPG/HEIC en JPG. Se respeta la orientación de cada foto.",
         "profile": "Perfil de conversión", "tic220": "WAN-IFRA TIC 220 (recomendado)", "tic200": "WAN-IFRA TIC 200",
         "tic180": "WAN-IFRA TIC 180",
-        "heic_title": "<span>HEIC a JPG</span> Convertidor", "png_title": "<span>PNG a CMYK</span> Convertidor",
-        "jpg_title": "<span>JPG a CMYK</span> Convertidor",
-        "jpgk_title": "<span>JPG a full negro CMYK</span> Convertidor",
+        "heic_title": "<span>HEIC a JPG</span>", "png_title": "<span>PNG a CMYK</span>",
+        "jpg_title": "<span>JPG a CMYK</span>",
+        "jpgk_title": "<span>JPG a full negro CMYK</span>",
         "verify_title": "<span>Verificar full negro CMYK</span>",
         "verify_lead": "Sube un archivo CMYK (TIFF o JPG), pulsa <b>Verificar</b> y te indico si es full negro (solo tinta K) o, si no, qué valores tiene cada color.",
         "verify_note": "Es <b>full negro</b> cuando el archivo es CMYK y <b>C, M e Y valen 0</b> en todos los píxeles. En rojo se muestran los valores de cada canal (mínimo, máximo, promedio y % de píxeles con tinta). "
@@ -195,9 +198,9 @@ TEXTS = {
         "wm_note": "PNG photos are saved as PNG and JPG/HEIC as JPG. Each photo's orientation is respected.",
         "profile": "Conversion profile", "tic220": "WAN-IFRA TIC 220 (recommended)", "tic200": "WAN-IFRA TIC 200",
         "tic180": "WAN-IFRA TIC 180",
-        "heic_title": "<span>HEIC to JPG</span> Converter", "png_title": "<span>PNG to CMYK</span> Converter",
-        "jpg_title": "<span>JPG to CMYK</span> Converter",
-        "jpgk_title": "<span>JPG to full black CMYK</span> Converter",
+        "heic_title": "<span>HEIC to JPG</span>", "png_title": "<span>PNG to CMYK</span>",
+        "jpg_title": "<span>JPG to CMYK</span>",
+        "jpgk_title": "<span>JPG to full black CMYK</span>",
         "verify_title": "<span>Verify full black CMYK</span>",
         "verify_lead": "Upload a CMYK file (TIFF or JPG), press <b>Verify</b> and I will tell you whether it is full black (K ink only) or, if not, the value of each color.",
         "verify_note": "A file is <b>full black</b> when it is CMYK and <b>C, M and Y are 0</b> in every pixel. In red you get each channel's values (min, max, mean and % of inked pixels). "
@@ -339,7 +342,12 @@ with c3:
         st.rerun()
 cmode = ss.mode if ss.mode in ("heic", "wm", "jpgk", "verify") else f"{ss.mode}{ss.tic}"   # modo real: PNG/JPG dependen del perfil
 mode = cv.MODES[cmode]
-c2.markdown(f'<div class="hero"><h1>{t(ss.mode + "_title")}</h1><p>{t(ss.mode + "_lead")}</p></div>',
+try:
+    VERSION = (ROOT / "VERSION").read_text().strip()
+except OSError:
+    VERSION = "2.0"
+c2.markdown(f'<div class="hero"><h1>Convert <span>img</span></h1><div class="ver">v{VERSION}</div>'
+            f'<h2>{t(ss.mode + "_title")}</h2><p>{t(ss.mode + "_lead")}</p></div>',
             unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ selector de conversión

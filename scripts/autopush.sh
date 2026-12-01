@@ -5,6 +5,12 @@ cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 [ -z "$(git status --porcelain)" ] && exit 0                     # nada que subir
 
+# Versión: cada commit sube el número menor de VERSION (2.0 -> 2.1 -> 2.2 ...); app.py la muestra bajo el título
+if [ -f VERSION ]; then
+  v=$(tr -d '[:space:]' < VERSION)
+  printf '%s.%s\n' "${v%%.*}" "$(( ${v#*.} + 1 ))" > VERSION
+fi
+
 git add -A
 files=$(git diff --cached --name-only | head -6 | paste -sd, - | sed 's/,/, /g')
 total=$(git diff --cached --name-only | wc -l | tr -d ' ')
