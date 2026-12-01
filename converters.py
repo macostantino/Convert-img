@@ -47,6 +47,9 @@ for _fmt, _exts in (("png", ("png",)), ("jpg", ("jpg", "jpeg"))):
 # JPG a "full negro": TIFF CMYK con solo tinta K (C=M=Y=0), para avisos / fotos en blanco y negro
 MODES["jpgk"] = Mode("jpgk", "JPG to full black CMYK", "K-only CMYK TIFF", "JPG", ("jpg", "jpeg"), ".tif",
                      "CMYK TIFF (K only)", "image/tiff", "_K")
+# Verificar full negro: no convierte, analiza el archivo y informa si solo tiene tinta K
+MODES["verify"] = Mode("verify", "Verify full black CMYK", "Check that only K ink is used", "CMYK",
+                       ("tif", "tiff", "jpg", "jpeg", "png"), "", "Report", "text/plain")
 MODES["wm"] = Mode("wm", "Watermark", "Add your watermark", "image", ("png", "jpg", "jpeg", "heic", "heif"),
                    ".jpg", "JPG / PNG", "image/jpeg", "_WM")
 
@@ -173,6 +176,34 @@ def jpg_to_black_tiff(data: bytes, chunk_rows: int = 512, black_pct: float = 0) 
     Image.fromarray(out, "CMYK").save(buf, format="TIFF", compression="tiff_adobe_deflate", dpi=dpi,
                                       icc_profile=_profile_bytes(K_PROFILE))
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------- Verificar full negro
+def verify_full_black(data: bytes, chunk_rows: int = 512) -> dict:
+    """Analiza un archivo y dice si es 'full negro' CMYK: modo CMYK con C=M=Y=0 en todos los píxeles.
+       Devuelve {"mode", "size", "is_cmyk", "verified", "channels"}; channels (solo si es CMYK) trae, por canal
+       C/M/Y/K: min, max y media en % de tinta y el % de píxeles con tinta (> 0)."""
+    im = Image.open(io.BytesIO(data))
+    im.load()
+    rep = {"mode": im.mode, "size": im.size, "is_cmyk": im.mode == "CMYK", "verified": False, "channels": {}}
+    if not rep["is_cmyk"]:
+        return rep
+    arr = np.asarray(im)
+    h = arr.shape[0]
+    total = arr.shape[0] * arr.shape[1]
+    mn, mx = np.full(4, 255), np.zeros(4, dtype=int)
+    sm, inked = np.zeros(4), np.zeros(4, dtype=np.int64)
+    for y0 in range(0, h, chunk_rows):
+        blk = arr[y0:y0 + chunk_rows].reshape(-1, 4)
+        mn, mx = np.minimum(mn, blk.min(0)), np.maximum(mx, blk.max(0))
+        sm += blk.sum(0, dtype=np.float64)
+        inked += (blk > 0).sum(0)
+    pct = lambda v: round(float(v) / 255 * 100, 1)       # noqa: E731
+    for i, name in enumerate("CMYK"):
+        rep["channels"][name] = {"min": pct(mn[i]), "max": pct(mx[i]), "mean": pct(sm[i] / total),
+                                 "inked_pct": round(float(inked[i]) / total * 100, 2)}
+    rep["verified"] = bool(mx[:3].max() == 0)
+    return rep
 
 
 # ---------------------------------------------------------------- Marca de agua

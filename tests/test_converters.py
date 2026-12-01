@@ -153,6 +153,22 @@ def test_jpg_full_black_exif_orientation_and_chunks():
     assert a.shape[:2] == (20, 10) and np.array_equal(a, b)
 
 
+def test_verify_full_black():
+    px = np.zeros((16, 16, 3), dtype=np.uint8)
+    px[:, 8:] = (255, 255, 255)
+    ok = cv.verify_full_black(cv.convert("jpgk", jpg_bytes(px), black_pct=5))
+    assert ok["is_cmyk"] and ok["verified"]
+    assert ok["channels"]["K"]["max"] == 100.0 and ok["channels"]["C"]["max"] == 0
+    rich = cv.verify_full_black(cv.convert("jpg220", jpg_bytes(px), black_pct=0))   # perfil ICC: sin umbral, no es solo K
+    col = np.zeros((16, 16, 3), dtype=np.uint8); col[:] = (200, 30, 30)
+    bad = cv.verify_full_black(cv.convert("jpg220", jpg_bytes(col)))
+    assert bad["is_cmyk"] and not bad["verified"] and bad["channels"]["M"]["max"] > 0
+    assert bad["channels"]["M"]["inked_pct"] == 100.0
+    rgb = cv.verify_full_black(jpg_bytes(px))
+    assert rgb["mode"] == "RGB" and not rgb["is_cmyk"] and not rgb["verified"]
+    assert rich["is_cmyk"]
+
+
 # ------------------------------------------------------------- HEIC -> JPG
 def make_heic(size=(64, 48), exif_orientation=None):
     im = Image.fromarray(np.random.default_rng(4).integers(0, 256, (size[1], size[0], 3), dtype=np.uint8))

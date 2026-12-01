@@ -19,7 +19,7 @@ import licensing as lic
 ROOT = Path(__file__).parent
 FAVICON = ROOT / "assets" / "favicon.png"
 LOGO = ROOT / "assets" / "logo.png"
-ICONS = {"heic": ":material/image:", "png": ":material/palette:", "jpg": ":material/photo_camera:", "jpgk": ":material/contrast:",
+ICONS = {"heic": ":material/image:", "png": ":material/palette:", "jpg": ":material/photo_camera:", "jpgk": ":material/contrast:", "verify": ":material/fact_check:",
          "wm": ":material/branding_watermark:"}
 TICS = ("220", "200", "180")        # perfiles WAN-IFRA; el primero (220) es el recomendado
 # Tope de MB por lote según el modo (pensado para ~16 GB de RAM), al 80% de lo calculado:
@@ -89,6 +89,15 @@ section[data-testid="stFileUploaderDropzone"]:hover{border-color:var(--teal)}
 .st-ic.ok{background:#16a34a}.st-ic.er{background:#dc2626}
 .row-res .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--navy)}
 .row-res .m{color:var(--mu);font-size:.8rem;white-space:nowrap}
+.vr{border:2px solid #16a34a;background:#f0fdf4;border-radius:12px;padding:10px 14px;margin:.3rem 0}
+.vr.bad{border-color:#dc2626;background:#fef2f2}
+.vr .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem;color:var(--navy)}
+.vr .h .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr .v{font-weight:800;color:#15803d}.vr.bad .v{color:#dc2626}
+.vr table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.84rem}
+.vr th{color:var(--mu);font-weight:600;text-align:right;padding:2px 6px}.vr th:first-child,.vr td:first-child{text-align:left}
+.vr td{text-align:right;padding:2px 6px;color:var(--navy)}
+.vr td.z{color:#15803d}.vr.bad td.nz{color:#dc2626;font-weight:700}
 .note{color:var(--mu);font-size:.84rem}
 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mu);font-size:.82rem;
   border-top:1px solid var(--bd);margin-top:1.6rem;padding-top:.9rem}
@@ -106,6 +115,7 @@ TEXTS = {
         "png_label": "PNG a CMYK", "png_sub": "TIFF CMYK para papel de diario",
         "jpg_label": "JPG a CMYK", "jpg_sub": "TIFF CMYK para papel de diario",
         "jpgk_label": "JPG a full negro CMYK", "jpgk_sub": "TIFF solo tinta K (blanco y negro)",
+        "verify_label": "Verificar full negro CMYK", "verify_sub": "Revisa que solo haya tinta K",
         "wm_label": "Marca de agua", "wm_sub": "Agrega tu logo a las fotos",
         "wm_title": "<span>Marca de agua</span> en tus fotos",
         "wm_lead": "Sube tus fotos (JPG, PNG o HEIC), pulsa <b>Convertir</b> y descarga cada una con la marca de agua aplicada.",
@@ -121,6 +131,15 @@ TEXTS = {
         "heic_title": "<span>HEIC a JPG</span> Convertidor", "png_title": "<span>PNG a CMYK</span> Convertidor",
         "jpg_title": "<span>JPG a CMYK</span> Convertidor",
         "jpgk_title": "<span>JPG a full negro CMYK</span> Convertidor",
+        "verify_title": "<span>Verificar full negro CMYK</span>",
+        "verify_lead": "Sube un archivo CMYK (TIFF o JPG), pulsa <b>Verificar</b> y te indico si es full negro (solo tinta K) o, si no, qué valores tiene cada color.",
+        "verify_note": "Es <b>full negro</b> cuando el archivo es CMYK y <b>C, M e Y valen 0</b> en todos los píxeles. En rojo se muestran los valores de cada canal (mínimo, máximo, promedio y % de píxeles con tinta). "
+                       "Un JPG CMYK puede traer trazas de C/M/Y por la compresión; el TIFF no. Verificar no consume conversiones.",
+        "verify_btn": "Verificar", "verifying": "Verificando {name}{eta}  ·  {pct}%  ·  {i} / {n}",
+        "verify_done": "Verificación completa!", "verified_n": "Full negro", "failed_n": "No cumplen",
+        "v_ok": "VERIFICADO FULL NEGRO", "v_bad": "NO ES FULL NEGRO", "v_notcmyk": "NO ES FULL NEGRO · el archivo no es CMYK (modo {mode})",
+        "v_ch": "Canal", "v_min": "Mín", "v_max": "Máx", "v_mean": "Promedio", "v_ink": "Píxeles con tinta",
+        "v_names": {"C": "C · Cian", "M": "M · Magenta", "Y": "Y · Amarillo", "K": "K · Negro"},
         "jpgk_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK que usan solo tinta negra (K). Todo se ejecuta en esta sesión de la app.",
         "jpgk_note": "La salida es un <b>TIFF CMYK</b> sin pérdida (8 bits por canal, compresión Deflate) en el que <b>C, M e Y valen 0</b> en todos los píxeles: "
                      "la imagen pasa a escala de grises y todo el tono va al canal K. Ideal para avisos de texto y fotos en blanco y negro: sin desregistro de planchas. "
@@ -163,6 +182,7 @@ TEXTS = {
         "png_label": "PNG to CMYK", "png_sub": "CMYK TIFF for newsprint",
         "jpg_label": "JPG to CMYK", "jpg_sub": "CMYK TIFF for newsprint",
         "jpgk_label": "JPG to full black CMYK", "jpgk_sub": "K-only TIFF (black & white)",
+        "verify_label": "Verify full black CMYK", "verify_sub": "Check that only K ink is used",
         "wm_label": "Watermark", "wm_sub": "Add your logo to photos",
         "wm_title": "<span>Watermark</span> your photos",
         "wm_lead": "Upload your photos (JPG, PNG or HEIC), press <b>Convert</b> and download each one with the watermark applied.",
@@ -178,6 +198,15 @@ TEXTS = {
         "heic_title": "<span>HEIC to JPG</span> Converter", "png_title": "<span>PNG to CMYK</span> Converter",
         "jpg_title": "<span>JPG to CMYK</span> Converter",
         "jpgk_title": "<span>JPG to full black CMYK</span> Converter",
+        "verify_title": "<span>Verify full black CMYK</span>",
+        "verify_lead": "Upload a CMYK file (TIFF or JPG), press <b>Verify</b> and I will tell you whether it is full black (K ink only) or, if not, the value of each color.",
+        "verify_note": "A file is <b>full black</b> when it is CMYK and <b>C, M and Y are 0</b> in every pixel. In red you get each channel's values (min, max, mean and % of inked pixels). "
+                       "A CMYK JPG may carry traces of C/M/Y from compression; a TIFF will not. Verifying does not use up conversions.",
+        "verify_btn": "Verify", "verifying": "Verifying {name}{eta}  ·  {pct}%  ·  {i} / {n}",
+        "verify_done": "Verification complete!", "verified_n": "Full black", "failed_n": "Failed",
+        "v_ok": "VERIFIED FULL BLACK", "v_bad": "NOT FULL BLACK", "v_notcmyk": "NOT FULL BLACK · the file is not CMYK (mode {mode})",
+        "v_ch": "Channel", "v_min": "Min", "v_max": "Max", "v_mean": "Mean", "v_ink": "Inked pixels",
+        "v_names": {"C": "C · Cyan", "M": "M · Magenta", "Y": "Y · Yellow", "K": "K · Black"},
         "jpgk_lead": "Upload your JPG images, press <b>Convert</b> and download CMYK TIFF files that use black ink (K) only. Everything runs in this app session.",
         "jpgk_note": "Output is a lossless <b>CMYK TIFF</b> (8 bits per channel, Deflate compression) where <b>C, M and Y are 0</b> in every pixel: "
                      "the image becomes grayscale and all the tone goes to the K channel. Ideal for text ads and black & white photos: no plate misregistration. "
@@ -218,9 +247,9 @@ TEXTS = {
 }
 
 
-def t(key: str, **kw) -> str:
+def t(key: str, **kw):
     txt = TEXTS[st.session_state.get("lang", "es")][key]
-    return txt.format(**kw) if kw else txt
+    return txt.format(**kw) if kw and isinstance(txt, str) else txt
 
 
 # ------------------------------------------------------------------ utilidades
@@ -308,13 +337,14 @@ with c3:
     if pick and pick != ss.lang:        # al des-seleccionar se mantiene el idioma actual
         ss.lang = pick
         st.rerun()
-cmode = ss.mode if ss.mode in ("heic", "wm", "jpgk") else f"{ss.mode}{ss.tic}"   # modo real: PNG/JPG dependen del perfil
+cmode = ss.mode if ss.mode in ("heic", "wm", "jpgk", "verify") else f"{ss.mode}{ss.tic}"   # modo real: PNG/JPG dependen del perfil
 mode = cv.MODES[cmode]
 c2.markdown(f'<div class="hero"><h1>{t(ss.mode + "_title")}</h1><p>{t(ss.mode + "_lead")}</p></div>',
             unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ selector de conversión
-for col, key in zip(st.columns(5), ("heic", "png", "jpg", "jpgk", "wm")):
+MODE_KEYS = ("heic", "png", "jpg", "jpgk", "verify", "wm")
+for col, key in zip([c for r in (st.columns(3), st.columns(3)) for c in r], MODE_KEYS):
     with col:
         st.button(f"**{t(key + '_label')}**  \n{t(key + '_sub')}", key=f"mode_{key}", icon=ICONS[key], use_container_width=True,
                   type="primary" if ss.mode == key else "secondary", on_click=set_mode, args=(key,),
@@ -328,8 +358,8 @@ with st.container(border=True):
         type=cv.accepted_types(cmode), accept_multiple_files=True,
         key=f"up_{ss.mode}_{ss.uploader_n}", label_visibility="collapsed",
     )
-    MAX_BATCH_MB = MAX_MB_CMYK if ss.mode in ("png", "jpg", "jpgk") else MAX_MB_DEFAULT
-    st.info(t("batch_max" + ("_cmyk" if ss.mode in ("png", "jpg", "jpgk") else ""), max=MAX_BATCH_MB), icon=":material/scale:")
+    MAX_BATCH_MB = MAX_MB_CMYK if ss.mode in ("png", "jpg", "jpgk", "verify") else MAX_MB_DEFAULT
+    st.info(t("batch_max" + ("_cmyk" if ss.mode in ("png", "jpg", "jpgk", "verify") else ""), max=MAX_BATCH_MB), icon=":material/scale:")
     batch_mb = sum(f.size for f in files) / 1048576
     over = batch_mb > MAX_BATCH_MB
     if files:
@@ -364,6 +394,8 @@ with st.container(border=True):
                    "author": author, "copyright": copy}
     elif ss.mode == "heic":
         quality = st.slider(t("quality"), 50, 100, 92, format="%d%%")
+    elif ss.mode == "verify":
+        st.markdown(f'<div class="note">{t("verify_note")}</div>', unsafe_allow_html=True)
     elif ss.mode == "jpgk":
         st.markdown(f'<div class="note">{t("jpgk_note")}</div>', unsafe_allow_html=True)
         black_pct = st.slider(t("black"), 0, 15, 5, format="%d%%", help=t("black_help"))
@@ -378,11 +410,11 @@ with st.container(border=True):
     st.markdown(f"##### {t('step2')}")
     n = len(files)
     left = usage["remaining"]
-    if left is None:                    # sin límite
+    if left is None or ss.mode == "verify":     # sin límite (verificar nunca cuenta)
         left = n
     if n and 0 < left < n:
         st.info(t("only_n", left=left, n=n))
-    go = st.button(t("convert"), key="go", disabled=(n == 0 or left <= 0 or over or (ss.mode == "wm" and not wm_opts["wm"])),
+    go = st.button(t("verify_btn" if ss.mode == "verify" else "convert"), key="go", disabled=(n == 0 or left <= 0 or over or (ss.mode == "wm" and not wm_opts["wm"])),
                    type="primary")
     if n == 0:
         st.caption(t("no_files", noun=mode.noun))
@@ -399,14 +431,19 @@ with st.container(border=True):
         taken: set[str] = set()
         items, ok, er, limit_hit, t0 = [], 0, 0, False, time.time()
         for i, f in enumerate(files):
-            if lic.info(store)["remaining"] == 0:
+            if ss.mode != "verify" and lic.info(store)["remaining"] == 0:
                 limit_hit = True
                 break
             eta = f" · {t('left', eta=fmt_eta((time.time() - t0) / i * (n - i)))}" if i else ""
-            prog_slot.progress(i / n, text=t("converting", name=f.name, eta=eta, pct=round(i / n * 100), i=i, n=n))
+            prog_slot.progress(i / n, text=t("verifying" if ss.mode == "verify" else "converting", name=f.name, eta=eta, pct=round(i / n * 100), i=i, n=n))
             t1 = time.time()
             try:
                 data = f.getvalue()
+                if ss.mode == "verify":     # solo analiza: no genera archivo ni consume conversiones
+                    items.append({"ok": True, "src": f.name, "report": cv.verify_full_black(data),
+                                  "in_size": len(data), "ms": (time.time() - t1) * 1000})
+                    ok += 1
+                    continue
                 out = cv.convert(cmode, data, quality, black_pct, **wm_opts)
                 lic.consume(store, usage["limit"])
                 items.append({"ok": True, "src": f.name, "out_name": cv.output_name(f.name, cmode, taken),
@@ -417,12 +454,12 @@ with st.container(border=True):
                 er += 1
         secs = time.time() - t0
         prog = (len(items) / n if limit_hit else 1.0,
-                (t("stopped") if limit_hit else t("done")) + f" · {secs:.1f} s")
+                (t("stopped") if limit_hit else t("verify_done" if ss.mode == "verify" else "done")) + f" · {secs:.1f} s")
         prog_slot.progress(prog[0], text=prog[1])
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for it in items:
-                if it["ok"]:
+                if it["ok"] and "bytes" in it:
                     z.writestr(it["out_name"], it["bytes"])
         ss.result = {"grp": ss.mode, "mode": cmode, "items": items, "ok": ok, "er": er, "secs": secs, "prog": prog,
                      "zip": buf.getvalue(), "stamp": datetime.now().strftime("%Y%m%d-%H%M%S")}
@@ -436,18 +473,43 @@ res = ss.result
 if res and res["grp"] == ss.mode:
     with st.container(border=True):
         st.markdown(f"##### {t('step3')}")
+        is_verify = res["mode"] == "verify"
+        n_pass = sum(1 for it in res["items"] if it["ok"] and it["report"]["verified"]) if is_verify else 0
         st.markdown(
-            f'<div class="tiles"><div class="tile ok"><span>{t("converted")}</span><b>{res["ok"]}</b></div>'
-            f'<div class="tile er"><span>{t("errors")}</span><b>{res["er"]}</b></div>'
+            f'<div class="tiles"><div class="tile ok"><span>{t("verified_n" if is_verify else "converted")}</span>'
+            f'<b>{n_pass if is_verify else res["ok"]}</b></div>'
+            f'<div class="tile er"><span>{t("failed_n" if is_verify else "errors")}</span>'
+            f'<b>{(res["ok"] - n_pass + res["er"]) if is_verify else res["er"]}</b></div>'
             f'<div class="tile"><span>{t("time")}</span><b>{res["secs"]:.1f} s</b></div></div>',
             unsafe_allow_html=True)
-        if res["ok"]:
+        if is_verify:
+            for it in res["items"]:
+                if not it["ok"]:
+                    st.markdown(f'<div class="row-res"><span class="st-ic er">!</span><span class="n">{it["src"]}</span>'
+                                f'<span class="m">{it["error"]}</span></div>', unsafe_allow_html=True)
+                    continue
+                r = it["report"]
+                head = t("v_ok") if r["verified"] else (t("v_bad") if r["is_cmyk"] else t("v_notcmyk", mode=r["mode"]))
+                rows = ""
+                for ch, v in r["channels"].items():
+                    z = "z" if v["max"] == 0 or ch == "K" else "nz"
+                    rows += (f'<tr><td class="{z}">{t("v_names")[ch]}</td><td class="{z}">{v["min"]:g}%</td>'
+                             f'<td class="{z}">{v["max"]:g}%</td><td class="{z}">{v["mean"]:g}%</td>'
+                             f'<td class="{z}">{v["inked_pct"]:g}%</td></tr>')
+                table = (f'<table><tr><th>{t("v_ch")}</th><th>{t("v_min")}</th><th>{t("v_max")}</th><th>{t("v_mean")}</th>'
+                         f'<th>{t("v_ink")}</th></tr>{rows}</table>') if rows else ""
+                st.markdown(f'<div class="vr{"" if r["verified"] else " bad"}"><div class="h">'
+                            f'<span class="st-ic {"ok" if r["verified"] else "er"}">{"✓" if r["verified"] else "✕"}</span>'
+                            f'<span class="n" title="{it["src"]}">{it["src"]}</span>'
+                            f'<span class="m">{r["size"][0]}×{r["size"][1]} px · {r["mode"]}</span>'
+                            f'<span class="v">{head}</span></div>{table}</div>', unsafe_allow_html=True)
+        if res["ok"] and not is_verify:
             st.download_button(t("dl_all", n=res["ok"], s="s" if res["ok"] != 1 else ""),
                                data=res["zip"], file_name=f"convert-img-{res['mode']}-{res['stamp']}.zip",
                                mime="application/zip", key="dl_zip", on_click="ignore")
             st.markdown(f'<div class="note">{t("saved")}</div>', unsafe_allow_html=True)
-        with st.container(height=min(360, 52 * max(2, len(res["items"]))), border=False):
-            for i, it in enumerate(res["items"]):
+        with st.container(height=min(360, 52 * max(2, len(res["items"]))), border=False) if not is_verify else st.container():
+            for i, it in enumerate([] if is_verify else res["items"]):
                 a, b = st.columns([5, 1], vertical_alignment="center")
                 if it["ok"]:
                     a.markdown(f'<div class="row-res"><span class="st-ic ok">✓</span><span class="n" title="{it["src"]}">'
