@@ -405,7 +405,7 @@ with st.container(border=True):
         st.markdown(f'<div class="note">{t("verify_note")}</div>', unsafe_allow_html=True)
     elif ss.mode == "jpgk":
         st.markdown(f'<div class="note">{t("jpgk_note")}</div>', unsafe_allow_html=True)
-        black_pct = st.slider(t("black"), 0, 15, 5, format="%d%%", help=t("black_help"))
+        black_pct = 5       # fijo: lo casi negro (ruido del JPG) pasa a K 100%; sin slider
     else:
         st.radio(t("profile"), TICS, key="tic", horizontal=True, format_func=lambda v: t("tic" + v))
         st.markdown(f'<div class="note">{t("png_note", tic=ss.tic)}</div>', unsafe_allow_html=True)
