@@ -44,7 +44,7 @@ header[data-testid="stHeader"]{background:transparent}
 #MainMenu,footer{visibility:hidden}
 .block-container{max-width:980px;padding-top:1.4rem;padding-bottom:2rem}
 h1,h2,h3{color:var(--navy);letter-spacing:-.02em}
-.hero h1{font-size:2.2rem;line-height:1.15;margin:.2rem 0 .3rem;padding:0}
+.hero h1{font-size:3rem;line-height:1.15;margin:.2rem 0 .3rem;padding:0}
 .hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero .ver{font-size:.72rem;color:var(--mu);margin:-.15rem 0 .5rem;letter-spacing:.04em}
 .hero h2{font-size:1.35rem;margin:.1rem 0 .25rem;padding:0}
@@ -346,8 +346,7 @@ try:
     VERSION = (ROOT / "VERSION").read_text().strip()
 except OSError:
     VERSION = "2.0"
-c2.markdown(f'<div class="hero"><h1>Convert <span>img</span></h1><div class="ver">v{VERSION}</div>'
-            f'<h2>{t(ss.mode + "_title")}</h2><p>{t(ss.mode + "_lead")}</p></div>',
+c2.markdown(f'<div class="hero"><h1>Convert <span>img</span></h1><div class="ver">v{VERSION}</div></div>',
             unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ selector de conversión
