@@ -169,6 +169,18 @@ def test_jpg_full_black_dpi_never_changes_pixels_and_keeps_orientation():
     assert c.shape[:2] == (60, 30)
 
 
+def test_jpg_full_black_tiff_option():
+    px = np.zeros((16, 16, 3), dtype=np.uint8)
+    px[:, 8:] = 255
+    data = cv.convert("jpgk", jpg_bytes(px), fmt="tiff", dpi=150, strict=True)
+    im, c = tiff_cmyk(data)
+    assert im.format == "TIFF" and round(im.info["dpi"][0]) == 150 and c.shape[:2] == (16, 16)
+    assert (c[..., :3] == 0).all() and set(np.unique(c[..., 3])) == {0, 255}      # TIFF sin pérdida: exacto
+    assert cv.verify_full_black(data)["verified"]
+    assert cv.output_name("foto.jpg", "jpgk", ext=".tif") == "foto_K.tif"
+    assert tiff_cmyk(cv.convert("jpgk", jpg_bytes(px)))[0].format == "JPEG"       # por defecto JPG
+
+
 def test_verify_full_black():
     px = np.zeros((16, 16, 3), dtype=np.uint8)
     px[:, 8:] = (255, 255, 255)

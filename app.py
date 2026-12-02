@@ -118,6 +118,7 @@ TEXTS = {
         "png_label": "PNG a CMYK", "png_sub": "TIFF CMYK para papel de diario",
         "jpg_label": "JPG a CMYK", "jpg_sub": "TIFF CMYK para papel de diario",
         "jpgk_label": "JPG a full negro CMYK", "jpgk_sub": "JPG CMYK solo tinta K",
+        "k_fmt": "Formato de salida", "k_fmtjpg": "JPG (por defecto)", "k_fmttiff": "TIFF (sin pérdida)",
         "k_tone": "Tonos", "k_gray": "Con grises", "k_bw": "Blanco o negro estricto",
         "k_dpi": "Resolución", "k_dpi200": "200 dpi (por defecto)", "k_dpi150": "150 dpi", "k_dpi300": "300 dpi",
         "verify_label": "Verificar full negro CMYK", "verify_sub": "Revisa que solo haya tinta K",
@@ -146,7 +147,7 @@ TEXTS = {
         "v_ch": "Canal", "v_min": "Mín", "v_max": "Máx", "v_mean": "Promedio", "v_ink": "Píxeles con tinta",
         "v_names": {"C": "C · Cian", "M": "M · Magenta", "Y": "Y · Amarillo", "K": "K · Negro"},
         "jpgk_lead": "Sube tus imágenes JPG, pulsa <b>Convertir</b> y descarga archivos TIFF CMYK que usan solo tinta negra (K). Todo se ejecuta en esta sesión de la app.",
-        "jpgk_note": "La salida es un <b>JPG CMYK</b> en el que <b>C, M e Y valen 0</b> en todos los píxeles: la imagen pasa a escala de grises y todo el tono va al canal K, sin desregistro de planchas. "
+        "jpgk_note": "La salida es un <b>CMYK</b> (JPG por defecto, o TIFF sin pérdida) en el que <b>C, M e Y valen 0</b> en todos los píxeles: la imagen pasa a escala de grises y todo el tono va al canal K, sin desregistro de planchas. "
                      "Elige <b>con grises</b> (conserva los tonos intermedios) o <b>blanco o negro estricto</b> (cada píxel es papel o K 100%). "
                      "No hace falta elegir tipo de papel (con solo tinta K el TIC no influye). El DPI solo se marca en el archivo: el tamaño en píxeles y la proporción de la foto no cambian.",
         "heic_lead": "Sube tus fotos HEIC, pulsa <b>Convertir</b> y descarga los JPG terminados. Todo se ejecuta en esta sesión de la app.",
@@ -187,6 +188,7 @@ TEXTS = {
         "png_label": "PNG to CMYK", "png_sub": "CMYK TIFF for newsprint",
         "jpg_label": "JPG to CMYK", "jpg_sub": "CMYK TIFF for newsprint",
         "jpgk_label": "JPG to full black CMYK", "jpgk_sub": "K-only CMYK JPG",
+        "k_fmt": "Output format", "k_fmtjpg": "JPG (default)", "k_fmttiff": "TIFF (lossless)",
         "k_tone": "Tones", "k_gray": "With grays", "k_bw": "Strict black or white",
         "k_dpi": "Resolution", "k_dpi200": "200 dpi (default)", "k_dpi150": "150 dpi", "k_dpi300": "300 dpi",
         "verify_label": "Verify full black CMYK", "verify_sub": "Check that only K ink is used",
@@ -215,7 +217,7 @@ TEXTS = {
         "v_ch": "Channel", "v_min": "Min", "v_max": "Max", "v_mean": "Mean", "v_ink": "Inked pixels",
         "v_names": {"C": "C · Cyan", "M": "M · Magenta", "Y": "Y · Yellow", "K": "K · Black"},
         "jpgk_lead": "Upload your JPG images, press <b>Convert</b> and download CMYK TIFF files that use black ink (K) only. Everything runs in this app session.",
-        "jpgk_note": "Output is a <b>CMYK JPG</b> where <b>C, M and Y are 0</b> in every pixel: the image becomes grayscale and all the tone goes to the K channel, with no plate misregistration. "
+        "jpgk_note": "Output is a <b>CMYK</b> file (JPG by default, or lossless TIFF) where <b>C, M and Y are 0</b> in every pixel: the image becomes grayscale and all the tone goes to the K channel, with no plate misregistration. "
                      "Choose <b>with grays</b> (keeps midtones) or <b>strict black or white</b> (each pixel is paper or K 100%). "
                      "No paper type needs to be chosen (with K ink alone the TIC makes no difference). DPI is only tagged in the file: the pixel size and proportions of the photo never change.",
         "heic_lead": "Upload your HEIC photos, press <b>Convert</b> and download the finished JPGs. Everything runs in this app session.",
@@ -409,11 +411,12 @@ with st.container(border=True):
         st.markdown(f'<div class="note">{t("verify_note")}</div>', unsafe_allow_html=True)
     elif ss.mode == "jpgk":
         st.markdown(f'<div class="note">{t("jpgk_note")}</div>', unsafe_allow_html=True)
-        o1, o2 = st.columns(2)
+        o1, o2, o3 = st.columns([1.1, 1.5, 1.2])
+        kfmt = o3.radio(t("k_fmt"), ("jpg", "tiff"), horizontal=True, key="k_fmt", format_func=lambda v: t("k_fmt" + v))
         tone = o1.radio(t("k_tone"), ("gray", "bw"), horizontal=True, key="k_tone", format_func=lambda v: t("k_" + v))
         kdpi = o2.radio(t("k_dpi"), cv.K_DPIS, horizontal=True, key="k_dpi", format_func=lambda v: t(f"k_dpi{v}"))
         black_pct = 5       # fijo: lo casi negro (ruido del JPG) pasa a K 100%
-        wm_opts = {"strict": tone == "bw", "dpi": kdpi}
+        wm_opts = {"strict": tone == "bw", "dpi": kdpi, "fmt": kfmt}
     else:
         st.radio(t("profile"), TICS, key="tic", horizontal=True, format_func=lambda v: t("tic" + v))
         st.markdown(f'<div class="note">{t("png_note", tic=ss.tic)}</div>', unsafe_allow_html=True)
@@ -461,7 +464,7 @@ with st.container(border=True):
                     continue
                 out = cv.convert(cmode, data, quality, black_pct, **wm_opts)
                 lic.consume(store, usage["limit"])
-                items.append({"ok": True, "src": f.name, "out_name": cv.output_name(f.name, cmode, taken),
+                items.append({"ok": True, "src": f.name, "out_name": cv.output_name(f.name, cmode, taken, ".tif" if wm_opts.get("fmt") == "tiff" else ""),
                               "bytes": out, "in_size": len(data), "ms": (time.time() - t1) * 1000})
                 ok += 1
             except Exception as e:  # archivo dañado, formato no soportado, etc.
@@ -532,7 +535,7 @@ if res and res["grp"] == ss.mode:
                                f'{fmt_size(len(it["bytes"]))} · {it["ms"] / 1000:.1f} s</span></div>', unsafe_allow_html=True)
                     if i < MAX_ROWS_WITH_BUTTON:
                         b.download_button(t("dl"), data=it["bytes"], file_name=it["out_name"],
-                                          mime="image/png" if it["out_name"].lower().endswith(".png") else cv.MODES[res["mode"]].mime,
+                                          mime="image/png" if it["out_name"].lower().endswith(".png") else "image/tiff" if it["out_name"].lower().endswith(".tif") else cv.MODES[res["mode"]].mime,
                                           key=f"dl_{i}", on_click="ignore")
                 else:
                     a.markdown(f'<div class="row-res"><span class="st-ic er">!</span><span class="n">{it["src"]}</span>'
