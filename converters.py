@@ -153,12 +153,12 @@ K_PROFILE = "WANIFRA_NP26_TIC220.icc"    # solo se incrusta: con tinta K sola el
 K_DPIS = (200, 150, 300)                     # resoluciones de salida; la primera es la de por defecto
 
 
-def jpg_to_black(data: bytes, black_pct: float = 5, strict: bool = False, dpi: int = 200, quality: int = 95) -> bytes:
+def jpg_to_black(data: bytes, black_pct: float = 5, strict: bool = False, dpi: int = 200, quality: int = 100) -> bytes:
     """JPG -> JPG CMYK 'full negro': todo el tono va al canal K (C=M=Y=0 en todos los píxeles).
        - strict=False (con grises): K = 255 - luminancia (Rec.601); lo que sea <= black_pct % de 255 queda en K=100%.
        - strict=True (blanco o negro estricto): cada píxel es K=0% (papel) o K=100%, corte en 50% de luminancia.
        Las transparencias se aplanan sobre blanco. Salida a `dpi` (200 / 150 / 300): solo se marca el DPI en el archivo; los píxeles
-       (tamaño y proporción de la foto) no cambian nunca. JPEG CMYK estilo Adobe (invertido)."""
+       (tamaño y proporción de la foto) no cambian nunca. JPEG CMYK estilo Adobe (invertido), calidad 100 (sin submuestreo)."""
     black_max = round(max(0.0, black_pct) / 100 * 255)
     src = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
     rgba = _to_8bit_rgba(src)
